@@ -4,6 +4,10 @@
 
   **An Intelligent Traffic Video Analysis Platform Using YOLO and ByteTrack**
 
+  ## 🌐 Live Demo
+
+[🚀 SMART TRAFFIC AI – Open Website](https://smart-traffic-aii.netlify.app/)
+
 ## 📌 Project Overview
 
 SMART TRAFFIC AI is an AI-powered web-based traffic analytics platform developed to automate vehicle detection, tracking, counting, and traffic density analysis from uploaded road traffic videos.
