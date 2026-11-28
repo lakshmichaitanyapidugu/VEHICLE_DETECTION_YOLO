@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="en" class="dark scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMART TRAFFIC AI — Intelligent Vehicle Detection, Tracking &amp; Traffic Analytics</title>
+  <link rel="icon" type="image/png" href="logo traffic.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            navy: {
+              950: '#040812',
+              900: '#070E1E',
+              850: '#0B162C',
+              800: '#10203F',
+            },
+            cyanGlow: '#00F0FF',
+          },
+          boxShadow: {
+            cyan: '0 0 24px rgba(0, 240, 255, 0.22)',
+            cyanStrong: '0 0 36px rgba(0, 240, 255, 0.42)',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #040812;
+      color: #f1f5f9;
+      font-family: 'Inter', sans-serif;
+    }
+    .glass-card {
+      background: rgba(9, 19, 38, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+      border-radius: 1rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      transition: all 0.25s ease;
+    }
+    .glass-card-hover:hover {
+      border-color: rgba(0, 240, 255, 0.48);
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.18);
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #00F0FF 0%, #3B82F6 100%);
+      color: #040812;
+      font-weight: 700;
+      border-radius: 0.75rem;
+      box-shadow: 0 0 22px rgba(0, 240, 255, 0.28);
+      transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.1);
+      box-shadow: 0 0 34px rgba(0, 240, 255, 0.48);
+      transform: translateY(-1px);
+    }
+    .btn-primary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      background: rgba(15, 23, 42, 0.85);
+      color: #67e8f9;
+      border: 1px solid rgba(0, 240, 255, 0.35);
+      font-weight: 600;
+      border-radius: 0.75rem;
+      transition: all 0.2s ease;
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: rgba(0, 240, 255, 0.12);
+      border-color: #00F0FF;
+    }
+    .btn-secondary:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #040812;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #163059;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #00F0FF;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #0f172a !important;
+      }
+      header, #hero-section, #upload-workspace, #video-library, .no-print {
+        display: none !important;
+      }
+      .glass-card {
+        background: #ffffff !important;
+        border: 1px solid #cbd5e1 !important;
+        box-shadow: none !important;
+        color: #0f172a !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-400 selection:text-slate-950">
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="sticky top-0 z-50 bg-[#040812]/90 backdrop-blur-xl border-b border-cyan-500/20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <!-- Logo -->
+      <a href="#hero-section" class="flex items-center gap-3 group">
+        <div class="w-9 h-9 rounded-xl overflow-hidden bg-slate-950 flex items-center justify-center border border-cyan-400/30 shadow-cyan">
+          <img
+            src="logo traffic.png"
+            alt="Smart Traffic AI logo"
+            class="w-full h-full object-cover"
+          />
+        </div>
+        <div>
+          <span class="font-extrabold tracking-wider text-base sm:text-lg text-white">
+            SMART TRAFFIC <span class="text-cyan-400">AI</span>
+          </span>
+          <span class="hidden md:block text-[11px] text-slate-400 -mt-1">
+            YOLO + ByteTrack Traffic Analytics
+          </span>
+        </div>
+      </a>
+
+      <!-- Single-Page Navigation & Popover Triggers -->
+      <nav class="flex items-center gap-2 sm:gap-3">
+        <a href="#hero-section" class="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-200 hover:text-cyan-300 hover:bg-cyan-500/10 transition">
+          Dashboard
+        </a>
+
+        <!-- Notifications Popover -->
+        <div class="relative">
+          <button id="btn-notifications" type="button" aria-label="Notifications" class="relative p-2 rounded-lg bg-slate-900/90 border border-cyan-500/25 hover:border-cyan-400/60 text-slate-200 transition">
+            <i data-lucide="bell" class="w-4 h-4"></i>
+            <span id="notif-badge" class="hidden absolute -top-1 -right-1 w-4 h-4 rounded-full bg-cyan-400 text-slate-950 text-[10px] font-bold flex items-center justify-center">0</span>
+          </button>
+          <div id="popover-notifications" class="hidden absolute right-0 mt-2 w-80 glass-card p-4 z-50 text-xs">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-2 mb-2">
+              <span class="font-bold text-sm text-white">Pipeline Notifications</span>
+              <button id="btn-clear-notifs" type="button" class="text-cyan-400 hover:underline">Clear</button>
+            </div>
+            <div id="notif-list" class="max-h-60 overflow-y-auto space-y-2">
+              <p class="text-slate-400 py-4 text-center">No recent pipeline notifications.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Settings Popover -->
+        <div class="relative">
+          <button id="btn-settings" type="button" aria-label="Settings" class="p-2 rounded-lg bg-slate-900/90 border border-cyan-500/25 hover:border-cyan-400/60 text-slate-200 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+          <div id="popover-settings" class="hidden absolute right-0 mt-2 w-80 glass-card p-4 z-50 text-xs space-y-3">
+            <div class="font-bold text-sm text-white flex items-center gap-2 border-b border-slate-800 pb-2">
+              <i data-lucide="sliders" class="w-4 h-4 text-cyan-400"></i>
+              <span>Traffic Density Thresholds</span>
+            </div>
+            <p class="text-slate-400 leading-relaxed">
+              Configure average active vehicles per frame used to classify LOW, MEDIUM, and HIGH traffic congestion.
+            </p>
+            <div>
+              <label for="input-low-max" class="block text-slate-300 mb-1">
+                LOW Density Max (vehicles/frame): <span id="label-low-max" class="text-cyan-400 font-bold">8</span>
+              </label>
+              <input id="input-low-max" type="number" min="1" max="100" value="8" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono" />
+            </div>
+            <div>
+              <label for="input-med-max" class="block text-slate-300 mb-1">
+                MEDIUM Density Max (vehicles/frame): <span id="label-med-max" class="text-cyan-400 font-bold">18</span>
+              </label>
+              <input id="input-med-max" type="number" min="2" max="250" value="18" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-white font-mono" />
+            </div>
+            <p class="text-[11px] text-amber-300/90">
+              Exceeding MEDIUM max triggers a HIGH congestion alert on analyzed footage.
+            </p>
+            <div class="pt-2 border-t border-slate-800 space-y-2">
+              <div class="font-semibold text-white flex items-center justify-between">
+                <span>Hero Background Image</span>
+                <button id="btn-reset-hero-bg" type="button" class="text-[11px] text-cyan-400 hover:underline">Reset Default</button>
+              </div>
+              <label for="input-hero-bg-file" class="block w-full text-center px-3 py-1.5 rounded-lg bg-slate-950 border border-cyan-500/30 hover:border-cyan-400 text-cyan-300 cursor-pointer transition">
+                Change Hero BG Image...
+              </label>
+              <input id="input-hero-bg-file" type="file" accept="image/*" class="hidden" />
+            </div>
+          </div>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- HERO SECTION WITH PROVIDED TRAFFIC HIGHWAY BACKGROUND IMAGE & NAVY GRADIENT OVERLAY -->
+  <section id="hero-section" class="relative overflow-hidden border-b border-cyan-500/20 min-h-[470px] flex items-center bg-[#040812]">
+    <!-- Right-aligned Futuristic AI Traffic Monitoring Highway Image -->
+    <div
+      id="hero-bg-layer"
+      class="absolute inset-0 bg-no-repeat bg-cover pointer-events-none select-none"
+      style="background-image: url('traffic.png'); background-position: right center;"
+      role="img"
+      aria-label="Futuristic AI traffic monitoring highway"
+    ></div>
+
+    <!-- Dark Navy Gradient Overlay on Left & Top Edge so Hero Typography is Crisp and Uncluttered -->
+    <div
+      class="absolute inset-0 pointer-events-none"
+      style="background: linear-gradient(90deg, #040812 0%, #040812 36%, rgba(4, 8, 18, 0.90) 52%, rgba(4, 8, 18, 0.42) 74%, rgba(4, 8, 18, 0.14) 100%), linear-gradient(180deg, rgba(4, 8, 18, 0.65) 0%, rgba(4, 8, 18, 0) 24%);"
+    ></div>
+
+    <!-- Hero Content -->
+    <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 py-16 w-full">
+      <div class="max-w-xl lg:max-w-2xl space-y-5">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-cyan-500/10 border border-cyan-400/35 text-cyan-300 text-xs font-semibold tracking-wide backdrop-blur-md">
+          <i data-lucide="cpu" class="w-3.5 h-3.5"></i>
+          <span>YOLOv8 &amp; YOLO11 • ByteTrack Multi-Object Surveillance</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-[1.14]">
+          See Traffic. Understand Movement.
+          <span class="block text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 via-cyan-400 to-blue-400">
+            Make Smarter Decisions.
+          </span>
+        </h1>
+
+        <p class="text-slate-300 text-base sm:text-lg leading-relaxed max-w-xl">
+          AI-powered vehicle detection, tracking, counting and real-time traffic analytics using YOLO.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-4 pt-2">
+          <a href="#upload-workspace" class="btn-primary px-6 py-3 text-sm inline-flex items-center gap-2">
+            <i data-lucide="upload" class="w-4 h-4"></i>
+            <span>Upload Traffic Video</span>
+          </a>
+          <a href="#analytics-section" class="btn-secondary px-6 py-3 text-sm inline-flex items-center gap-2">
+            <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+            <span>Explore Analytics</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN SINGLE-PAGE DASHBOARD CONTENT -->
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-10 w-full flex-1">
+
+    <!-- Error / Alert Banner -->
+    <div id="error-banner" class="hidden p-4 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-200 flex items-center justify-between text-sm">
+      <div class="flex items-center gap-2.5">
+        <i data-lucide="x-circle" class="w-5 h-5 text-rose-400 shrink-0"></i>
+        <span id="error-banner-text"></span>
+      </div>
+      <button id="btn-dismiss-error" type="button" class="text-xs underline hover:text-white">Dismiss</button>
+    </div>
+
+    <!-- SECTION 1: VIDEO UPLOAD, CONFIGURATION & DUAL STREAM PREVIEW -->
+    <section id="upload-workspace" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      <!-- Left Column: Upload & Model Controls -->
+      <div class="lg:col-span-4 glass-card p-6 space-y-5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="upload-cloud" class="w-5 h-5 text-cyan-400"></i>
+            <span>Video Upload &amp; AI Configuration</span>
+          </h2>
+          <span id="pipeline-status-badge" class="text-xs px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700 font-mono">
+            Idle
+          </span>
+        </div>
+
+        <!-- Drag & Drop Zone -->
+        <div id="drop-zone" class="border-2 border-dashed border-slate-700 hover:border-cyan-400/70 rounded-xl p-6 text-center cursor-pointer bg-slate-950/60 transition-all">
+          <input id="video-file-input" type="file" accept="video/mp4,video/x-msvideo,video/quicktime,video/x-matroska,.mp4,.avi,.mov,.mkv" class="hidden" />
+          <i data-lucide="film" class="w-9 h-9 text-cyan-400 mx-auto mb-2"></i>
+          <p class="text-sm font-semibold text-white">
+            Drag &amp; drop traffic footage here
+          </p>
+          <button id="btn-browse-video" type="button" class="btn-secondary mt-3 px-4 py-2 text-xs">
+            <i data-lucide="folder-open" class="w-4 h-4 inline mr-1"></i>
+            <span>Browse Video File</span>
+          </button>
+          <p class="text-xs text-slate-400 mt-2">Supports MP4, AVI, MOV, and MKV</p>
+        </div>
+
+        <!-- Selected Video Metadata -->
+        <div id="file-meta-card" class="hidden p-3.5 rounded-xl bg-slate-950/85 border border-slate-800 text-xs space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Filename:</span>
+            <span id="meta-filename" class="font-mono text-white truncate max-w-[210px]">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">File Size:</span>
+            <span id="meta-filesize" class="font-mono text-cyan-300">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Processing Status:</span>
+            <span id="meta-status" class="font-semibold text-cyan-300">Uploaded</span>
+          </div>
+        </div>
+
+        <!-- Model & Confidence Threshold -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="select-model" class="block text-xs font-medium text-slate-300 mb-1.5">YOLO Model Architecture</label>
+            <select id="select-model" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white focus:border-cyan-400 outline-none">
+              <option value="yolo11n">YOLO11n (Latest Fast)</option>
+              <option value="yolo11s">YOLO11s (Latest Balanced)</option>
+              <option value="yolov8n">YOLOv8n (Baseline Fast)</option>
+              <option value="yolov8s">YOLOv8s (Baseline Balanced)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="slider-confidence" class="block text-xs font-medium text-slate-300 mb-1.5">
+              Confidence Threshold: <span id="label-confidence" class="text-cyan-400 font-mono font-bold">0.20</span>
+            </label>
+            <input id="slider-confidence" type="range" min="0.10" max="0.85" step="0.05" value="0.20" class="w-full accent-cyan-400 mt-2" />
+          </div>
+        </div>
+
+        <!-- High-Recall Multi-Scale + Motion Assist Toggle -->
+        <label class="flex items-center justify-between gap-3 p-3 rounded-xl bg-slate-950/70 border border-cyan-500/25 cursor-pointer">
+          <div>
+            <span class="text-xs font-semibold text-white block">High-Recall Multi-Scale + Motion Assist</span>
+            <span class="text-[11px] text-slate-400">Tiled zoom scan + motion recovery so small &amp; distant vehicles are not missed</span>
+          </div>
+          <input id="toggle-high-recall" type="checkbox" checked class="w-4 h-4 accent-cyan-400 rounded shrink-0" />
+        </label>
+
+        <!-- Counting Line Mode & Position Selector -->
+        <div class="space-y-3 p-3.5 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-slate-200">Counting Line Mode</span>
+            <div class="inline-flex rounded-lg bg-slate-900 p-0.5 border border-slate-700 text-[11px] font-semibold">
+              <button type="button" id="btn-line-horizontal" data-line-mode="horizontal" class="px-2.5 py-1 rounded-md transition text-slate-300 hover:text-white">Horizontal</button>
+              <button type="button" id="btn-line-vertical" data-line-mode="vertical" class="px-2.5 py-1 rounded-md transition text-slate-300 hover:text-white">Vertical</button>
+              <button type="button" id="btn-line-both" data-line-mode="both" class="px-2.5 py-1 rounded-md transition bg-cyan-500/20 text-cyan-300">Both</button>
+            </div>
+          </div>
+
+          <div id="wrap-h-line">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <label for="slider-line" class="text-cyan-300 font-medium">Horizontal Line Position (Y)</label>
+              <span id="label-line" class="text-cyan-400 font-mono font-bold">55%</span>
+            </div>
+            <input id="slider-line" type="range" min="15" max="85" step="5" value="55" class="w-full accent-cyan-400" />
+          </div>
+
+          <div id="wrap-v-line" class="pt-2 border-t border-slate-800/80">
+            <div class="flex items-center justify-between text-xs mb-1">
+              <label for="slider-line-v" class="text-amber-300 font-medium">Vertical Line Position (X)</label>
+              <span id="label-line-v" class="text-amber-400 font-mono font-bold">50%</span>
+            </div>
+            <input id="slider-line-v" type="range" min="15" max="85" step="5" value="50" class="w-full accent-amber-400" />
+          </div>
+        </div>
+
+        <!-- Optional Ground Truth JSON for Real Precision/Recall/mAP Evaluation -->
+        <details class="text-xs text-slate-400 bg-slate-950/60 rounded-xl p-3 border border-slate-800/80">
+          <summary class="cursor-pointer font-medium text-slate-300">
+            Optional: Labelled Ground-Truth JSON (for Precision / Recall / mAP)
+          </summary>
+          <textarea id="ground-truth-json" rows="3" placeholder='{"frames": {"0": [{"class": "car", "bbox": [110,140,250,240]}]}}' class="mt-2 w-full p-2 rounded-lg bg-slate-950 border border-slate-700 font-mono text-[11px] text-slate-200"></textarea>
+        </details>
+
+        <!-- Progress Indicator -->
+        <div id="progress-wrapper" class="hidden space-y-1.5">
+          <div class="flex justify-between text-xs text-cyan-300">
+            <span id="progress-label">Processing video frames...</span>
+            <span id="progress-pct" class="font-mono">0%</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-slate-900 overflow-hidden">
+            <div id="progress-bar" class="h-full bg-gradient-to-r from-cyan-400 to-blue-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <div class="flex gap-2">
+          <button id="btn-start-analysis" type="button" disabled class="btn-primary flex-1 py-3 inline-flex items-center justify-center gap-2 text-sm">
+            <i data-lucide="play" class="w-4 h-4"></i>
+            <span>Start Analysis</span>
+          </button>
+          <button id="btn-stop-analysis" type="button" class="hidden px-4 py-3 rounded-xl bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 font-semibold text-sm inline-flex items-center justify-center gap-2 transition">
+            <i data-lucide="square" class="w-4 h-4"></i>
+            <span>Stop</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Right Column: Processed Output (Bigger) & Original Preview (Smaller) beside Controls -->
+      <div class="lg:col-span-8 glass-card p-6 flex flex-col space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-lg font-bold text-white flex items-center gap-2">
+            <i data-lucide="layers" class="w-5 h-5 text-cyan-400"></i>
+            <span>Detection &amp; ByteTrack Output Preview</span>
+          </h2>
+          <span id="preview-engine-note" class="text-xs font-mono text-slate-400">
+            Upload a video to initialize stream
+          </span>
+        </div>
+
+        <!-- Processed Output — Bigger, Prominent -->
+        <div class="space-y-2">
+          <div class="flex justify-between text-xs font-semibold text-slate-300">
+            <span class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-green-400 animate-pulse"></span>
+              Processed Output — Bounding Boxes + Track IDs
+            </span>
+            <span class="text-cyan-400 font-mono">ByteTrack + High-Recall AI</span>
+          </div>
+          <div class="relative w-full rounded-xl overflow-hidden bg-slate-950 border-2 border-green-500/60 shadow-[0_0_24px_rgba(34,197,94,0.14)]" style="aspect-ratio:16/9; min-height:380px;">
+            <canvas id="processed-canvas" class="hidden w-full h-full object-contain"></canvas>
+            <video id="processed-video-player" controls playsinline class="hidden w-full h-full object-contain"></video>
+            <div id="processed-placeholder" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-500 px-6 text-center">
+              <i data-lucide="play-circle" class="w-12 h-12 text-slate-700"></i>
+              <p class="text-xs font-medium">Click <span class="text-cyan-400 font-bold">Start Analysis</span> to detect vehicles, assign Track IDs, and count crossings.</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Original Input + Counting Gates — Compact / Smaller -->
+        <div class="space-y-1.5 max-w-md">
+          <div class="flex justify-between text-xs font-semibold text-slate-400">
+            <span>Original Input + Counting Gates</span>
+            <span id="overlay-line-tag" class="text-cyan-400 font-mono">H: 55% • V: 50%</span>
+          </div>
+          <div class="relative w-full rounded-xl overflow-hidden bg-slate-950 border border-slate-800" style="aspect-ratio:16/9; max-height:150px;">
+            <video id="original-video-player" controls muted playsinline class="hidden w-full h-full object-contain"></video>
+            <div id="original-placeholder" class="absolute inset-0 flex items-center justify-center text-[11px] text-slate-500 px-3 text-center">
+              No video loaded. Drop an MP4, AVI, MOV, or MKV file on the left.
+            </div>
+            <!-- Horizontal Virtual Counting Line Visual Guide -->
+            <div id="visual-counting-line" class="pointer-events-none absolute left-0 right-0 border-t-2 border-dashed border-cyan-400 shadow-cyan" style="top: 55%;">
+              <span class="bg-cyan-400 text-slate-950 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-r">H-GATE</span>
+            </div>
+            <!-- Vertical Virtual Counting Line Visual Guide -->
+            <div id="visual-counting-line-v" class="pointer-events-none absolute top-0 bottom-0 border-l-2 border-dashed border-amber-400" style="left: 50%;">
+              <span class="bg-amber-400 text-slate-950 text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-b inline-block">V-GATE</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: REAL VEHICLE STATISTICS CARDS -->
+    <section id="analytics-section" class="space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xl font-bold text-white">Vehicle Detection &amp; Line-Crossing Counts</h2>
+          <p class="text-xs text-slate-400">
+            Vehicles are counted once per tracked ID upon crossing the configured virtual counting line.
+          </p>
+        </div>
+        <div id="congestion-badge" class="px-3.5 py-1.5 rounded-xl border border-slate-700 bg-slate-900/80 text-xs font-bold text-slate-400 flex items-center gap-2">
+          <i data-lucide="gauge" class="w-4 h-4"></i>
+          <span>CONGESTION STATUS: AWAITING DATA</span>
+        </div>
+      </div>
+
+      <!-- Viewed / Active File Analysis Details Banner -->
+      <div id="viewed-record-banner" class="hidden glass-card p-4 border border-cyan-500/40 bg-slate-900/90 flex flex-wrap items-center justify-between gap-4 text-xs">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 font-bold uppercase tracking-wider text-[10px]">Analysis Details</span>
+            <span id="viewed-filename" class="text-sm font-bold text-white">—</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-300">
+            <span>Date: <strong id="viewed-date" class="text-white font-mono">—</strong></span>
+            <span>Model: <strong id="viewed-model" class="text-cyan-300 font-mono uppercase">—</strong></span>
+            <span>Status: <strong id="viewed-status" class="text-emerald-400">—</strong></span>
+            <span>FPS / Latency: <strong id="viewed-metrics" class="text-slate-200 font-mono">—</strong></span>
+          </div>
+        </div>
+        <div class="flex items-center gap-4">
+          <div class="text-right">
+            <span class="text-slate-400 block text-[11px]">Inbound / Outbound</span>
+            <span id="viewed-flow" class="font-mono font-bold text-cyan-300 text-sm">—</span>
+          </div>
+          <button id="btn-close-viewed-banner" type="button" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs">
+            Dismiss
+          </button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4">
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Total</span>
+            <i data-lucide="layers" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <div id="stat-total" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Cars</span>
+            <i data-lucide="car" class="w-4 h-4 text-green-400"></i>
+          </div>
+          <div id="stat-cars" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Motorcycles</span>
+            <i data-lucide="bike" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <div id="stat-motorcycles" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Autos</span>
+            <i data-lucide="truck" class="w-4 h-4 text-orange-400"></i>
+          </div>
+          <div id="stat-autos" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Buses</span>
+            <i data-lucide="bus" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="stat-buses" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Trucks</span>
+            <i data-lucide="truck" class="w-4 h-4 text-purple-400"></i>
+          </div>
+          <div id="stat-trucks" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+
+        <div class="glass-card glass-card-hover p-4">
+          <div class="flex items-center justify-between text-slate-400 text-xs">
+            <span>Bicycles</span>
+            <i data-lucide="bike" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="stat-bicycles" class="text-2xl sm:text-3xl font-extrabold text-white mt-2 font-mono">—</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: TRAFFIC ANALYTICS CHARTS & DIRECTIONAL TELEMETRY -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Vehicle Distribution Donut Chart -->
+      <div class="lg:col-span-4 glass-card p-5 flex flex-col justify-between">
+        <h3 class="text-sm font-bold text-white mb-3">Vehicle Category Distribution</h3>
+        <div id="donut-container" class="flex-1 flex flex-col items-center justify-center min-h-[230px]">
+          <p class="text-xs text-slate-500 text-center px-4">
+            Analyze an uploaded traffic video to display real vehicle category shares.
+          </p>
+        </div>
+      </div>
+
+      <!-- Vehicle Count Bar Chart -->
+      <div class="lg:col-span-4 glass-card p-5 flex flex-col justify-between">
+        <h3 class="text-sm font-bold text-white mb-3">Vehicle Count by Category</h3>
+        <div id="bar-container" class="flex-1 flex flex-col items-center justify-center min-h-[230px]">
+          <p class="text-xs text-slate-500 text-center px-4">
+            Awaiting completed vehicle counting run.
+          </p>
+        </div>
+      </div>
+
+      <!-- Directional Flow & Density Indicator -->
+      <div class="lg:col-span-4 glass-card p-5 flex flex-col justify-between space-y-4">
+        <h3 class="text-sm font-bold text-white">Direction-Wise Flow &amp; Density</h3>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="flex items-center gap-1.5 text-xs text-cyan-300">
+              <i data-lucide="arrow-down-right" class="w-4 h-4"></i>
+              <span>Inbound (Down)</span>
+            </div>
+            <div id="stat-dir-in" class="text-2xl font-extrabold font-mono text-white mt-1">—</div>
+          </div>
+
+          <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800">
+            <div class="flex items-center gap-1.5 text-xs text-blue-300">
+              <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+              <span>Outbound (Up)</span>
+            </div>
+            <div id="stat-dir-out" class="text-2xl font-extrabold font-mono text-white mt-1">—</div>
+          </div>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-950/80 border border-slate-800 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Traffic Density Level:</span>
+            <span id="stat-density-level" class="font-bold text-cyan-300">N/A</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Avg Vehicles / Frame:</span>
+            <span id="stat-avg-frame" class="font-mono text-white">—</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Peak Frame Occupancy:</span>
+            <span id="stat-peak-frame" class="font-mono text-white">—</span>
+          </div>
+        </div>
+
+        <div id="congestion-alert-box" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 flex items-center gap-2">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-400 shrink-0"></i>
+          <span id="congestion-alert-text">High congestion detected based on configured density threshold.</span>
+        </div>
+      </div>
+
+      <!-- Traffic Volume Over Time Area Chart -->
+      <div class="lg:col-span-12 glass-card p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <h3 class="text-sm font-bold text-white">Traffic Volume Over Video Timeline</h3>
+          <span class="text-xs text-slate-400">Active vehicles per frame &amp; cumulative line crossings across video duration</span>
+        </div>
+        <div id="timeline-container" class="min-h-[210px] flex items-center justify-center">
+          <p class="text-xs text-slate-500">Timeline volume chart populates after processing a video.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: YOLOV8 VS YOLO11 MODEL COMPARISON -->
+    <section id="model-comparison" class="glass-card p-6 space-y-5">
+      <div>
+        <h2 class="text-lg font-bold text-white">YOLOv8 vs YOLO11 Model Comparison</h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          FPS and average inference latency are measured directly on your execution hardware. Precision, Recall, mAP@50, and mAP@50:95 are computed strictly when labelled ground-truth data is supplied—never fabricated.
+        </p>
+      </div>
+
+      <div id="comparison-empty" class="p-8 rounded-xl bg-slate-950/60 border border-slate-800 text-center text-xs text-slate-400">
+        No completed benchmark runs yet. Analyze the same video with YOLOv8 and YOLO11 to compare measured FPS, inference latency, and ground-truth detection metrics.
+      </div>
+
+      <div id="comparison-content" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-slate-800 text-cyan-300">
+                <th class="py-2.5 px-3">Model</th>
+                <th class="py-2.5 px-3">Runs</th>
+                <th class="py-2.5 px-3">FPS</th>
+                <th class="py-2.5 px-3">Avg Inference</th>
+                <th class="py-2.5 px-3">Precision</th>
+                <th class="py-2.5 px-3">Recall</th>
+                <th class="py-2.5 px-3">mAP@50</th>
+                <th class="py-2.5 px-3">mAP@50:95</th>
+              </tr>
+            </thead>
+            <tbody id="comparison-tbody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <div id="comparison-chart" class="lg:col-span-5 min-h-[200px] flex items-center justify-center"></div>
+      </div>
+    </section>
+
+    <!-- SECTION 5: REPORTS & EXPORT -->
+    <section id="reports-section" class="glass-card p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 no-print">
+      <div>
+        <h2 class="text-lg font-bold text-white">Reports &amp; Data Export</h2>
+        <p id="report-selected-label" class="text-xs text-slate-400">
+          Select or analyze a video to enable processed video download, CSV vehicle count export, and PDF report generation.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <button id="btn-download-processed" type="button" disabled class="btn-primary px-4 py-2.5 text-xs inline-flex items-center gap-2">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download Processed Video</span>
+        </button>
+
+        <button id="btn-export-csv" type="button" disabled class="btn-secondary px-4 py-2.5 text-xs inline-flex items-center gap-2">
+          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+          <span>Export CSV</span>
+        </button>
+
+        <button id="btn-export-pdf" type="button" disabled class="btn-secondary px-4 py-2.5 text-xs inline-flex items-center gap-2">
+          <i data-lucide="file-text" class="w-4 h-4"></i>
+          <span>Generate PDF Report</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- SECTION 6: PERSISTENT VIDEO LIBRARY & ANALYSIS HISTORY -->
+    <section id="video-library" class="glass-card p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-white">Video Library &amp; Persistent Analysis History</h2>
+          <p class="text-xs text-slate-400">Synchronized with persistent browser history.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-refresh-library" type="button" class="btn-secondary px-3 py-1.5 text-xs inline-flex items-center gap-1.5">
+            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+            <span>Sync</span>
+          </button>
+          <button id="btn-clear-library" type="button" class="hidden px-3 py-1.5 text-xs rounded-xl bg-rose-500/15 text-rose-300 border border-rose-500/30 hover:bg-rose-500/25 inline-flex items-center gap-1.5 transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>Clear</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="library-empty" class="p-8 rounded-xl bg-slate-950/60 border border-slate-800 text-center text-xs text-slate-400">
+        No traffic videos analyzed yet. Upload a video above to populate your persistent library.
+      </div>
+
+      <div id="library-table-wrapper" class="hidden overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-800 text-cyan-300">
+              <th class="py-3 px-3">Upload Date</th>
+              <th class="py-3 px-3">Filename</th>
+              <th class="py-3 px-3">Model</th>
+              <th class="py-3 px-3">Status</th>
+              <th class="py-3 px-3">Total Vehicles</th>
+              <th class="py-3 px-3">Density</th>
+              <th class="py-3 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="library-tbody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    lucide.createIcons();
+
+    const STORAGE_KEY = 'smart_traffic_ai_history_v1';
+    const BENCHMARK_KEY = 'smart_traffic_ai_benchmarks_v1';
+    const SETTINGS_KEY = 'smart_traffic_ai_settings_v1';
+    const HERO_BG_KEY = 'smart_traffic_ai_hero_bg_v1';
+    const DEFAULT_HERO_BG = 'traffic.png';
+    const el = id => document.getElementById(id);
+
+    const savedSettings = (() => {
+      try { return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); }
+      catch (_) { return {}; }
+    })();
+
+    const state = {
+      backendUrl: savedSettings.backendUrl || 'http://127.0.0.1:8000',
+      history: (() => {
+        try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); }
+        catch (_) { return []; }
+      })(),
+      benchmarks: (() => {
+        try { return JSON.parse(localStorage.getItem(BENCHMARK_KEY) || '{}'); }
+        catch (_) { return {}; }
+      })(),
+      selectedFile: null,
+      videoUrl: null,
+      processedUrl: null,
+      selectedRecord: null,
+      isAnalyzing: false,
+      stopRequested: false,
+      model: 'yolo11n',
+      confidence: 0.20,
+      highRecall: true,
+      enableHLine: true,
+      countingLine: 55,
+      enableVLine: true,
+      countingLineV: 50,
+      lowMax: Math.max(1, Number(savedSettings.lowMax) || 8),
+      mediumMax: Math.max(2, Number(savedSettings.mediumMax) || 18),
+      total: 0,
+      counts: { car: 0, motorcycle: 0, auto: 0, bus: 0, truck: 0, bicycle: 0 },
+      flow: { in: 0, out: 0 },
+      timeline: [],
+      average: 0,
+      peak: 0,
+      processedBlob: null,
+      cocoModels: {},
+      cocoLoading: false,
+      lastMetrics: null
+    };
+
+    function escapeHtml(value) {
+      return String(value)
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;')
+        .replaceAll("'", '&#39;');
+    }
+
+    function showError(message) {
+      el('error-banner-text').textContent = message;
+      el('error-banner').classList.remove('hidden');
+      notify('Pipeline Alert', message);
+    }
+
+    function hideError() {
+      el('error-banner').classList.add('hidden');
+    }
+
+    function saveSettings() {
+      try {
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({
+          backendUrl: state.backendUrl,
+          lowMax: state.lowMax,
+          mediumMax: state.mediumMax
+        }));
+      } catch (_) {}
+    }
+
+    function notify(title, message) {
+      const list = el('notif-list');
+      const badge = el('notif-badge');
+      list.querySelector('.text-center')?.remove();
+
+      const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const item = document.createElement('div');
+      item.className = 'p-2.5 rounded-lg border border-slate-800 bg-slate-950/70';
+      item.innerHTML =
+        `<div class="flex items-center justify-between gap-2">` +
+        `<p class="font-semibold text-white">${escapeHtml(title)}</p>` +
+        `<span class="text-[10px] font-mono text-slate-500">${escapeHtml(time)}</span>` +
+        `</div>` +
+        `<p class="text-slate-400 mt-0.5">${escapeHtml(message)}</p>`;
+      list.prepend(item);
+
+      badge.textContent = String(list.querySelectorAll(':scope > div').length);
+      badge.classList.remove('hidden');
+    }
+
+    function closePopovers(except = null) {
+      ['popover-notifications', 'popover-settings'].forEach(id => {
+        if (id !== except) el(id).classList.add('hidden');
+      });
+    }
+
+    function connectPopover(buttonId, popoverId) {
+      el(buttonId).addEventListener('click', event => {
+        event.stopPropagation();
+        const popover = el(popoverId);
+        const open = popover.classList.contains('hidden');
+        closePopovers(popoverId);
+        popover.classList.toggle('hidden', !open);
+      });
+      el(popoverId).addEventListener('click', event => event.stopPropagation());
+    }
+
+    connectPopover('btn-notifications', 'popover-notifications');
+    connectPopover('btn-settings', 'popover-settings');
+    document.addEventListener('click', () => closePopovers());
+
+    function applyHeroBackground(source) {
+      const layer = el('hero-bg-layer');
+      if (layer) layer.style.backgroundImage = `url("${source || DEFAULT_HERO_BG}")`;
+    }
+
+    function loadVideo(file) {
+      if (!file) return;
+      hideError();
+
+      const valid = /\.(mp4|avi|mov|mkv|webm)$/i.test(file.name);
+      if (!valid && !file.type.startsWith('video/')) {
+        showError('Invalid file format. Please select an MP4, AVI, MOV, MKV, or WebM video.');
+        return;
+      }
+
+      if (state.isAnalyzing) {
+        stopAnalysis();
+      }
+
+      if (state.videoUrl) URL.revokeObjectURL(state.videoUrl);
+      if (state.processedUrl) {
+        URL.revokeObjectURL(state.processedUrl);
+        state.processedUrl = null;
+      }
+
+      state.selectedFile = file;
+      state.selectedRecord = null;
+      state.videoUrl = URL.createObjectURL(file);
+
+      const original = el('original-video-player');
+      const processed = el('processed-video-player');
+
+      original.src = state.videoUrl;
+      processed.removeAttribute('src');
+      processed.classList.add('hidden');
+      original.classList.remove('hidden');
+      el('original-placeholder').classList.add('hidden');
+      el('processed-placeholder').classList.remove('hidden');
+      el('processed-placeholder').textContent = 'Video ready. Click "Start Analysis" to detect vehicles, assign unique tracking IDs, and count line crossings.';
+      el('processed-canvas').classList.add('hidden');
+
+      el('file-meta-card').classList.remove('hidden');
+      el('meta-filename').textContent = file.name;
+      el('meta-filesize').textContent = `${(file.size / 1048576).toFixed(2)} MB`;
+      el('meta-status').textContent = 'Ready';
+      el('pipeline-status-badge').textContent = 'Ready';
+      el('btn-start-analysis').disabled = false;
+      el('report-selected-label').textContent = `Selected video: ${file.name} — click Start Analysis to generate exports.`;
+      el('preview-engine-note').textContent = 'Ready for Browser AI / ByteTrack analysis';
+      notify('Video loaded', `${file.name} (${(file.size / 1048576).toFixed(2)} MB)`);
+
+      original.onerror = () => {
+        showError(`Browser could not decode "${file.name}". Try an H.264 MP4 or WebM video.`);
+        el('btn-start-analysis').disabled = true;
+      };
+      original.load();
+    }
+
+    const videoInput = el('video-file-input');
+    const dropZone = el('drop-zone');
+
+    el('btn-browse-video').addEventListener('click', event => {
+      event.stopPropagation();
+      videoInput.click();
+    });
+
+    dropZone.addEventListener('click', event => {
+      if (!event.target.closest('#btn-browse-video')) videoInput.click();
+    });
+
+    videoInput.addEventListener('change', event => {
+      loadVideo(event.target.files[0]);
+      event.target.value = '';
+    });
+
+    dropZone.addEventListener('dragover', event => {
+      event.preventDefault();
+      dropZone.classList.add('border-cyan-400', 'bg-cyan-500/10');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+    });
+
+    dropZone.addEventListener('drop', event => {
+      event.preventDefault();
+      dropZone.classList.remove('border-cyan-400', 'bg-cyan-500/10');
+      loadVideo(event.dataTransfer.files[0]);
+    });
+
+    function setLineMode(mode) {
+      state.enableHLine = mode === 'horizontal' || mode === 'both';
+      state.enableVLine = mode === 'vertical' || mode === 'both';
+
+      el('wrap-h-line').classList.toggle('hidden', !state.enableHLine);
+      el('wrap-v-line').classList.toggle('hidden', !state.enableVLine);
+      el('wrap-v-line').classList.toggle('border-t', mode === 'both');
+      el('wrap-v-line').classList.toggle('pt-2', mode === 'both');
+
+      document.querySelectorAll('[data-line-mode]').forEach(btn => {
+        const active = btn.dataset.lineMode === mode;
+        btn.className = active
+          ? 'px-2.5 py-1 rounded-md transition bg-cyan-500/20 text-cyan-300'
+          : 'px-2.5 py-1 rounded-md transition text-slate-300 hover:text-white';
+      });
+      updateLineOverlayTag();
+    }
+
+    function updateLineOverlayTag() {
+      const h = state.enableHLine ? `H: ${state.countingLine}%` : null;
+      const v = state.enableVLine ? `V: ${state.countingLineV}%` : null;
+      el('overlay-line-tag').textContent = [h, v].filter(Boolean).join(' • ') || 'OFF';
+      el('visual-counting-line').classList.toggle('hidden', !state.enableHLine);
+      el('visual-counting-line-v').classList.toggle('hidden', !state.enableVLine);
+    }
+
+    document.querySelectorAll('[data-line-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setLineMode(btn.dataset.lineMode));
+    });
+
+    el('slider-confidence').addEventListener('input', event => {
+      state.confidence = Number(event.target.value);
+      el('label-confidence').textContent = state.confidence.toFixed(2);
+    });
+
+    el('toggle-high-recall').addEventListener('change', event => {
+      state.highRecall = event.target.checked;
+    });
+
+    el('slider-line').addEventListener('input', event => {
+      state.countingLine = Number(event.target.value);
+      el('label-line').textContent = `${state.countingLine}%`;
+      el('visual-counting-line').style.top = `${state.countingLine}%`;
+      updateLineOverlayTag();
+    });
+
+    el('slider-line-v').addEventListener('input', event => {
+      state.countingLineV = Number(event.target.value);
+      el('label-line-v').textContent = `${state.countingLineV}%`;
+      el('visual-counting-line-v').style.left = `${state.countingLineV}%`;
+      updateLineOverlayTag();
+    });
+
+    el('select-model').addEventListener('change', event => {
+      state.model = event.target.value;
+    });
+
+    el('input-low-max').value = state.lowMax;
+    el('label-low-max').textContent = state.lowMax;
+    el('input-med-max').value = state.mediumMax;
+    el('label-med-max').textContent = state.mediumMax;
+
+    el('input-low-max').addEventListener('input', event => {
+      state.lowMax = Math.max(1, Number(event.target.value) || 8);
+      if (state.mediumMax <= state.lowMax) {
+        state.mediumMax = state.lowMax + 1;
+        el('input-med-max').value = state.mediumMax;
+        el('label-med-max').textContent = state.mediumMax;
+      }
+      el('label-low-max').textContent = state.lowMax;
+      saveSettings();
+      renderStats();
+    });
+
+    el('input-med-max').addEventListener('input', event => {
+      state.mediumMax = Math.max(state.lowMax + 1, Number(event.target.value) || 18);
+      el('label-med-max').textContent = state.mediumMax;
+      saveSettings();
+      renderStats();
+    });
+
+    el('btn-clear-notifs').addEventListener('click', () => {
+      el('notif-list').innerHTML =
+        '<p class="text-slate-400 py-4 text-center">No recent pipeline notifications.</p>';
+      el('notif-badge').classList.add('hidden');
+    });
+
+    el('input-hero-bg-file').addEventListener('change', event => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        applyHeroBackground(reader.result);
+        try { localStorage.setItem(HERO_BG_KEY, reader.result); } catch (_) {}
+        notify('Hero background updated', file.name);
+      };
+      reader.readAsDataURL(file);
+    });
+
+    el('btn-reset-hero-bg').addEventListener('click', () => {
+      localStorage.removeItem(HERO_BG_KEY);
+      applyHeroBackground(DEFAULT_HERO_BG);
+      el('input-hero-bg-file').value = '';
+      notify('Hero background reset', 'Traffic background restored.');
+    });
+
+    function densityLabel() {
+      if (!state.timeline.length && state.total === 0) return 'N/A';
+      if (state.average <= state.lowMax) return 'LOW';
+      if (state.average <= state.mediumMax) return 'MEDIUM';
+      return 'HIGH';
+    }
+
+    function renderStats() {
+      const hasData = state.timeline.length > 0 || state.total > 0 || state.selectedRecord !== null;
+      el('stat-total').textContent = hasData ? state.total : '—';
+      el('stat-cars').textContent = hasData ? state.counts.car : '—';
+      el('stat-motorcycles').textContent = hasData ? state.counts.motorcycle : '—';
+      el('stat-autos').textContent = hasData ? state.counts.auto : '—';
+      el('stat-buses').textContent = hasData ? state.counts.bus : '—';
+      el('stat-trucks').textContent = hasData ? state.counts.truck : '—';
+      el('stat-bicycles').textContent = hasData ? state.counts.bicycle : '—';
+      el('stat-dir-in').textContent = hasData ? state.flow.in : '—';
+      el('stat-dir-out').textContent = hasData ? state.flow.out : '—';
+      el('stat-avg-frame').textContent = hasData ? state.average.toFixed(2) : '—';
+      el('stat-peak-frame').textContent = hasData ? state.peak : '—';
+
+      const density = densityLabel();
+      el('stat-density-level').textContent = density;
+      el('stat-density-level').className =
+        density === 'HIGH' ? 'font-bold text-rose-400' :
+        density === 'MEDIUM' ? 'font-bold text-amber-300' :
+        density === 'LOW' ? 'font-bold text-emerald-400' :
+        'font-bold text-cyan-300';
+
+      el('congestion-alert-box').classList.toggle('hidden', density !== 'HIGH');
+
+      const badgeEl = el('congestion-badge');
+      badgeEl.className =
+        density === 'HIGH'
+          ? 'px-3.5 py-1.5 rounded-xl border border-rose-500/50 bg-rose-500/15 text-xs font-bold text-rose-300 flex items-center gap-2'
+          : density === 'MEDIUM'
+          ? 'px-3.5 py-1.5 rounded-xl border border-amber-500/50 bg-amber-500/15 text-xs font-bold text-amber-300 flex items-center gap-2'
+          : density === 'LOW'
+          ? 'px-3.5 py-1.5 rounded-xl border border-emerald-500/50 bg-emerald-500/15 text-xs font-bold text-emerald-300 flex items-center gap-2'
+          : 'px-3.5 py-1.5 rounded-xl border border-slate-700 bg-slate-900/80 text-xs font-bold text-slate-400 flex items-center gap-2';
+
+      badgeEl.innerHTML =
+        `<i data-lucide="gauge" class="w-4 h-4"></i>` +
+        `<span>CONGESTION STATUS: ${density === 'N/A' ? 'AWAITING DATA' : density}</span>`;
+      lucide.createIcons();
+
+      renderCategoryCharts();
+      renderTimeline();
+    }
+
+    function renderCategoryCharts() {
+      const categories = [
+        ['Cars', state.counts.car, '#22c55e'],
+        ['Motorcycles', state.counts.motorcycle, '#06b6d4'],
+        ['Autos', state.counts.auto, '#f97316'],
+        ['Buses', state.counts.bus, '#fbbf24'],
+        ['Trucks', state.counts.truck, '#a855f7'],
+        ['Bicycles', state.counts.bicycle, '#34d399']
+      ];
+      const total = categories.reduce((sum, item) => sum + item[1], 0);
+
+      el('bar-container').innerHTML = total
+        ? `<div class="w-full space-y-2.5">${categories.map(([name, value, color]) => `
+            <div class="w-full">
+              <div class="flex justify-between text-xs mb-1">
+                <span class="text-slate-300">${name}</span>
+                <span class="font-mono font-bold text-white">${value} <span class="text-slate-500 font-normal">(${((value / total) * 100).toFixed(0)}%)</span></span>
+              </div>
+              <div class="h-2.5 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full rounded-full transition-all duration-300" style="width:${Math.max(value ? 3 : 0, (value / total) * 100)}%;background:${color}"></div>
+              </div>
+            </div>`).join('')}</div>`
+        : '<p class="text-xs text-slate-500 text-center px-4">Awaiting completed vehicle counting run.</p>';
+
+      if (!total) {
+        el('donut-container').innerHTML =
+          '<p class="text-xs text-slate-500 text-center px-4">Analyze an uploaded traffic video to display real vehicle category shares.</p>';
+        return;
+      }
+
+      let acc = 0;
+      const stops = categories.map(([, val, color]) => {
+        const start = (acc / total) * 100;
+        acc += val;
+        const end = (acc / total) * 100;
+        return `${color} ${start.toFixed(2)}% ${end.toFixed(2)}%`;
+      }).join(', ');
+
+      el('donut-container').innerHTML = `
+        <div class="flex flex-col sm:flex-row items-center gap-5 w-full justify-center">
+          <div class="w-36 h-36 rounded-full flex items-center justify-center shrink-0 shadow-lg" style="background:conic-gradient(${stops})">
+            <div class="w-22 h-22 w-[88px] h-[88px] rounded-full bg-slate-950 flex flex-col items-center justify-center border border-slate-800">
+              <span class="font-mono text-xl font-extrabold text-white">${total}</span>
+              <span class="text-[10px] text-slate-400 uppercase tracking-wider">Total</span>
+            </div>
+          </div>
+          <div class="space-y-1.5 text-xs w-full max-w-[160px]">
+            ${categories.map(([name, value, color]) => `
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-slate-300">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                  <span>${name}</span>
+                </span>
+                <span class="font-mono text-white">${((value / total) * 100).toFixed(0)}%</span>
+              </div>`).join('')}
+          </div>
+        </div>`;
+    }
+
+    function renderTimeline() {
+      const container = el('timeline-container');
+      if (!state.timeline.length) {
+        container.innerHTML =
+          '<p class="text-xs text-slate-500">Timeline volume chart populates after processing a video.</p>';
+        return;
+      }
+
+      const raw = state.timeline;
+      const maxPts = 90;
+      const step = Math.max(1, Math.ceil(raw.length / maxPts));
+      const data = [];
+      for (let i = 0; i < raw.length; i += step) {
+        const slice = raw.slice(i, i + step);
+        data.push(Math.round(slice.reduce((a, b) => a + b, 0) / slice.length));
+      }
+
+      const W = 800;
+      const H = 180;
+      const padL = 32;
+      const padR = 12;
+      const padT = 16;
+      const padB = 24;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+      const peak = Math.max(...data, 1);
+
+      const points = data.map((val, idx) => {
+        const x = padL + (data.length === 1 ? plotW / 2 : (idx / (data.length - 1)) * plotW);
+        const y = padT + plotH - (val / peak) * plotH;
+        return [x, y, val];
+      });
+
+      const linePath = points.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
+      const areaPath = `${linePath} L${points[points.length - 1][0].toFixed(1)},${(padT + plotH).toFixed(1)} L${points[0][0].toFixed(1)},${(padT + plotH).toFixed(1)} Z`;
+
+      container.innerHTML = `
+        <div class="w-full">
+          <svg viewBox="0 0 ${W} ${H}" class="w-full h-48 overflow-visible">
+            <defs>
+              <linearGradient id="tlGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#00F0FF" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#00F0FF" stop-opacity="0.02"/>
+              </linearGradient>
+            </defs>
+            ${[0, 0.5, 1].map(frac => {
+              const y = padT + plotH * (1 - frac);
+              const val = Math.round(peak * frac);
+              return `
+                <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(148,163,184,0.15)" stroke-dasharray="4 4"/>
+                <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="10" font-family="JetBrains Mono">${val}</text>`;
+            }).join('')}
+            <path d="${areaPath}" fill="url(#tlGrad)"/>
+            <path d="${linePath}" fill="none" stroke="#00F0FF" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+            <text x="${padL}" y="${H - 4}" fill="#64748b" font-size="10" font-family="JetBrains Mono">Frame 1</text>
+            <text x="${W - padR}" y="${H - 4}" text-anchor="end" fill="#64748b" font-size="10" font-family="JetBrains Mono">Frame ${raw.length} (Peak: ${state.peak})</text>
+          </svg>
+        </div>`;
+    }
+
+    function renderComparison() {
+      const empty = el('comparison-empty');
+      const content = el('comparison-content');
+      const tbody = el('comparison-tbody');
+      const chart = el('comparison-chart');
+      const entries = Object.values(state.benchmarks);
+
+      if (!entries.length) {
+        empty.classList.remove('hidden');
+        content.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      content.classList.remove('hidden');
+
+      const fmtMetric = val => (val === null || val === undefined ? '<span class="text-slate-500">N/A (no GT)</span>' : `${(val * 100).toFixed(1)}%`);
+
+      tbody.innerHTML = entries.map(b => `
+        <tr class="hover:bg-slate-900/40">
+          <td class="py-2.5 px-3 font-mono font-bold text-white uppercase">${escapeHtml(b.model)}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-300">${b.runs}</td>
+          <td class="py-2.5 px-3 font-mono text-cyan-300 font-bold">${b.fps.toFixed(1)}</td>
+          <td class="py-2.5 px-3 font-mono text-slate-200">${b.avgLatencyMs.toFixed(1)} ms</td>
+          <td class="py-2.5 px-3 font-mono">${fmtMetric(b.precision)}</td>
+          <td class="py-2.5 px-3 font-mono">${fmtMetric(b.recall)}</td>
+          <td class="py-2.5 px-3 font-mono">${fmtMetric(b.map50)}</td>
+          <td class="py-2.5 px-3 font-mono">${fmtMetric(b.map5095)}</td>
+        </tr>`).join('');
+
+      const maxFps = Math.max(...entries.map(e => e.fps), 1);
+      const maxLat = Math.max(...entries.map(e => e.avgLatencyMs), 1);
+
+      chart.innerHTML = `
+        <div class="w-full space-y-3 bg-slate-950/60 border border-slate-800 rounded-xl p-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span class="font-semibold text-white">Measured Speed vs Latency</span>
+            <span class="font-mono text-[11px]"><span class="text-cyan-400">■ FPS</span> &nbsp; <span class="text-blue-400">■ Latency (ms)</span></span>
+          </div>
+          ${entries.map(b => `
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] font-mono">
+                <span class="text-white uppercase font-bold">${escapeHtml(b.model)}</span>
+                <span class="text-slate-400">${b.fps.toFixed(1)} FPS • ${b.avgLatencyMs.toFixed(0)} ms</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-cyan-400 rounded-full" style="width:${Math.max(4, (b.fps / maxFps) * 100)}%"></div>
+              </div>
+              <div class="h-2 rounded-full bg-slate-900 overflow-hidden">
+                <div class="h-full bg-blue-500 rounded-full" style="width:${Math.max(4, (b.avgLatencyMs / maxLat) * 100)}%"></div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    function saveRecord(record) {
+      state.history = [record, ...state.history.filter(item => item.id !== record.id)].slice(0, 50);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history)); } catch (_) {}
+      renderLibrary();
+    }
+
+    function renderLibrary() {
+      const empty = el('library-empty');
+      const wrapper = el('library-table-wrapper');
+      const tbody = el('library-tbody');
+      const clearBtn = el('btn-clear-library');
+
+      if (!state.history.length) {
+        empty.classList.remove('hidden');
+        wrapper.classList.add('hidden');
+        clearBtn.classList.add('hidden');
+        return;
+      }
+
+      empty.classList.add('hidden');
+      wrapper.classList.remove('hidden');
+      clearBtn.classList.remove('hidden');
+
+      tbody.innerHTML = state.history.map(record => `
+        <tr class="hover:bg-slate-900/40">
+          <td class="py-3 px-3 text-slate-400 whitespace-nowrap">${escapeHtml(record.date)}</td>
+          <td class="py-3 px-3 text-white font-medium">${escapeHtml(record.filename)}</td>
+          <td class="py-3 px-3 font-mono text-cyan-300 uppercase">${escapeHtml(record.model)}</td>
+          <td class="py-3 px-3 text-emerald-400">${escapeHtml(record.status)}</td>
+          <td class="py-3 px-3 font-mono font-bold text-white">${record.total}</td>
+          <td class="py-3 px-3">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${
+              record.density === 'HIGH' ? 'bg-rose-500/20 text-rose-300' :
+              record.density === 'MEDIUM' ? 'bg-amber-500/20 text-amber-300' :
+              'bg-emerald-500/20 text-emerald-300'
+            }">${escapeHtml(record.density)}</span>
+          </td>
+          <td class="py-3 px-3 text-right space-x-3 whitespace-nowrap">
+            <button type="button" data-view-record="${escapeHtml(record.id)}" class="text-cyan-400 hover:underline font-semibold">View</button>
+            <button type="button" data-delete-record="${escapeHtml(record.id)}" class="text-rose-400 hover:underline">Delete</button>
+          </td>
+        </tr>`).join('');
+
+      tbody.querySelectorAll('[data-view-record]').forEach(button => {
+        button.addEventListener('click', () => loadRecord(button.dataset.viewRecord));
+      });
+      tbody.querySelectorAll('[data-delete-record]').forEach(button => {
+        button.addEventListener('click', () => {
+          const id = button.dataset.deleteRecord;
+          state.history = state.history.filter(item => item.id !== id);
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history)); } catch (_) {}
+          renderLibrary();
+          notify('Record removed', 'Analysis entry deleted from browser history.');
+        });
+      });
+    }
+
+    function showViewedBanner(record) {
+      const banner = el('viewed-record-banner');
+      if (!record) {
+        banner.classList.add('hidden');
+        return;
+      }
+      el('viewed-filename').textContent = record.filename;
+      el('viewed-date').textContent = record.date || '—';
+      el('viewed-model').textContent = (record.model || 'yolo11n').toUpperCase();
+      el('viewed-status').textContent = record.status || 'Completed';
+      const fpsStr = record.metrics && typeof record.metrics.fps === 'number'
+        ? `${record.metrics.fps.toFixed(1)} FPS • ${Math.round(record.metrics.avgLatencyMs || 0)} ms`
+        : 'Saved Summary';
+      el('viewed-metrics').textContent = fpsStr;
+      el('viewed-flow').textContent = `↓ ${record.flow?.in ?? 0} In  •  ↑ ${record.flow?.out ?? 0} Out`;
+      banner.classList.remove('hidden');
+    }
+
+    el('btn-close-viewed-banner').addEventListener('click', () => {
+      el('viewed-record-banner').classList.add('hidden');
+    });
+
+    function loadRecord(id) {
+      const record = state.history.find(item => item.id === id);
+      if (!record) return;
+      state.selectedRecord = record;
+      state.total = record.total || 0;
+      state.counts = {
+        car: record.counts?.car || 0,
+        motorcycle: record.counts?.motorcycle || 0,
+        auto: record.counts?.auto || 0,
+        bus: record.counts?.bus || 0,
+        truck: record.counts?.truck || 0,
+        bicycle: record.counts?.bicycle || 0
+      };
+      state.flow = {
+        in: record.flow?.in || 0,
+        out: record.flow?.out || 0
+      };
+      state.average = Number(record.average) || 0;
+      state.peak = Number(record.peak) || 0;
+      state.timeline = Array.isArray(record.timeline) ? record.timeline : [];
+      state.lastMetrics = record.metrics || null;
+
+      // Update workspace metadata card if no active analysis is running
+      if (!state.isAnalyzing) {
+        el('file-meta-card').classList.remove('hidden');
+        el('meta-filename').textContent = record.filename;
+        if (!state.selectedFile || state.selectedFile.name !== record.filename) {
+          el('meta-filesize').textContent = 'Saved in Library';
+        }
+        el('meta-status').textContent = `${record.status || 'Completed'} (Library)`;
+        el('pipeline-status-badge').textContent = record.status || 'Completed';
+      }
+
+      el('report-selected-label').textContent = `Viewing saved analysis: ${record.filename} (${(record.model || 'yolo11n').toUpperCase()})`;
+      el('btn-export-csv').disabled = false;
+      el('btn-export-pdf').disabled = false;
+      el('btn-download-processed').disabled = !state.processedBlob || state.selectedFile?.name !== record.filename;
+
+      showViewedBanner(record);
+      renderStats();
+      el('analytics-section').scrollIntoView({ behavior: 'smooth' });
+      notify('History loaded', `Loaded analysis details for ${record.filename}`);
+    }
+
+    el('btn-refresh-library').addEventListener('click', () => {
+      try { state.history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch (_) {}
+      renderLibrary();
+      notify('Library synchronized', 'Browser analysis history refreshed.');
+    });
+
+    el('btn-clear-library').addEventListener('click', () => {
+      state.history = [];
+      try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+      renderLibrary();
+      notify('Library cleared', 'All saved analysis records removed.');
+    });
+
+    function resetAnalysis() {
+      state.total = 0;
+      state.counts = { car: 0, motorcycle: 0, auto: 0, bus: 0, truck: 0, bicycle: 0 };
+      state.flow = { in: 0, out: 0 };
+      state.timeline = [];
+      state.average = 0;
+      state.peak = 0;
+      state.selectedRecord = null;
+      showViewedBanner(null);
+      state.processedBlob = null;
+      state.lastMetrics = null;
+      if (state.processedUrl) {
+        URL.revokeObjectURL(state.processedUrl);
+        state.processedUrl = null;
+      }
+      el('btn-download-processed').disabled = true;
+      el('btn-export-csv').disabled = true;
+      el('btn-export-pdf').disabled = true;
+      renderStats();
+    }
+
+    async function loadVehicleDetector(modelKey) {
+      const base = (state.highRecall || modelKey.endsWith('s')) ? 'mobilenet_v2' : 'lite_mobilenet_v2';
+      if (state.cocoModels[base]) return state.cocoModels[base];
+      if (typeof cocoSsd === 'undefined') {
+        el('preview-engine-note').textContent = 'Offline mode: Motion-blob vehicle detector active';
+        return null;
+      }
+
+      state.cocoLoading = true;
+      el('preview-engine-note').textContent = `Loading AI detector (${base})...`;
+
+      try {
+        const loaded = await cocoSsd.load({ base });
+        state.cocoModels[base] = loaded;
+        el('preview-engine-note').textContent = `AI Detector Ready (${modelKey.toUpperCase()} / ${base})`;
+        notify('Vehicle detector ready', `Loaded ${base} for ${modelKey.toUpperCase()} detection.`);
+        return loaded;
+      } catch (error) {
+        console.warn('COCO-SSD load failed, using motion fallback:', error);
+        el('preview-engine-note').textContent = 'Using motion-blob vehicle detector';
+        notify('Motion fallback active', 'AI CDN unavailable; using canvas motion-blob detection.');
+        return null;
+      } finally {
+        state.cocoLoading = false;
+      }
+    }
+
+    // Ground-Truth IoU & mAP evaluation
+    function computeBoxIoU(a, b) {
+      const x1 = Math.max(a[0], b[0]);
+      const y1 = Math.max(a[1], b[1]);
+      const x2 = Math.min(a[2], b[2]);
+      const y2 = Math.min(a[3], b[3]);
+      const inter = Math.max(0, x2 - x1) * Math.max(0, y2 - y1);
+      const areaA = Math.max(0, a[2] - a[0]) * Math.max(0, a[3] - a[1]);
+      const areaB = Math.max(0, b[2] - b[0]) * Math.max(0, b[3] - b[1]);
+      const union = areaA + areaB - inter;
+      return union > 0 ? inter / union : 0;
+    }
+
+    function evaluateGroundTruth(gtFrames, predFrames) {
+      const frameKeys = Object.keys(gtFrames);
+      if (!frameKeys.length) return null;
+
+      function evalAtIoU(iouThresh) {
+        let tp = 0, fp = 0, fn = 0;
+        frameKeys.forEach(fk => {
+          const gts = gtFrames[fk] || [];
+          const preds = (predFrames[fk] || []).slice().sort((a, b) => b.score - a.score);
+          const matchedGt = new Set();
+          preds.forEach(p => {
+            let bestIdx = -1, bestIoU = iouThresh;
+            gts.forEach((g, idx) => {
+              if (matchedGt.has(idx)) return;
+              if (g.class && p.className && g.class.toLowerCase() !== p.className.toLowerCase()) return;
+              const iou = computeBoxIoU(p.xyxy, g.bbox);
+              if (iou >= bestIoU) {
+                bestIoU = iou;
+                bestIdx = idx;
+              }
+            });
+            if (bestIdx >= 0) {
+              matchedGt.add(bestIdx);
+              tp++;
+            } else {
+              fp++;
+            }
+          });
+          fn += gts.length - matchedGt.size;
+        });
+        const precision = tp + fp > 0 ? tp / (tp + fp) : 0;
+        const recall = tp + fn > 0 ? tp / (tp + fn) : 0;
+        const ap = precision * recall > 0 ? (2 * precision * recall) / (precision + recall) : 0;
+        return { precision, recall, ap };
+      }
+
+      const at50 = evalAtIoU(0.50);
+      const thresholds = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75, 0.80, 0.85, 0.90, 0.95];
+      const map5095 = thresholds.reduce((acc, t) => acc + evalAtIoU(t).ap, 0) / thresholds.length;
+
+      return {
+        precision: at50.precision,
+        recall: at50.recall,
+        map50: at50.ap,
+        map5095
+      };
+    }
+
+    // Motion-blob fallback detector when COCO-SSD cannot load
+    function createMotionDetector(width, height) {
+      const off = document.createElement('canvas');
+      const cols = 32;
+      const rows = 18;
+      off.width = cols;
+      off.height = rows;
+      const octx = off.getContext('2d', { willReadFrequently: true });
+      let prevGray = null;
+
+      return function detectMotion(video) {
+        octx.drawImage(video, 0, 0, cols, rows);
+        const data = octx.getImageData(0, 0, cols, rows).data;
+        const gray = new Float32Array(cols * rows);
+        for (let i = 0; i < cols * rows; i++) {
+          const p = i * 4;
+          gray[i] = 0.299 * data[p] + 0.587 * data[p + 1] + 0.114 * data[p + 2];
+        }
+        if (!prevGray) {
+          prevGray = gray;
+          return [];
+        }
+
+        const active = new Uint8Array(cols * rows);
+        for (let i = 0; i < cols * rows; i++) {
+          if (Math.abs(gray[i] - prevGray[i]) > 22) active[i] = 1;
+        }
+        prevGray = gray;
+
+        const visited = new Uint8Array(cols * rows);
+        const boxes = [];
+        const cellW = width / cols;
+        const cellH = height / rows;
+
+        for (let r = 0; r < rows; r++) {
+          for (let c = 0; c < cols; c++) {
+            const idx = r * cols + c;
+            if (!active[idx] || visited[idx]) continue;
+            const queue = [[r, c]];
+            visited[idx] = 1;
+            let minR = r, maxR = r, minC = c, maxC = c, count = 0;
+            while (queue.length) {
+              const [cr, cc] = queue.pop();
+              count++;
+              if (cr < minR) minR = cr;
+              if (cr > maxR) maxR = cr;
+              if (cc < minC) minC = cc;
+              if (cc > maxC) maxC = cc;
+              for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+                const nr = cr + dr, nc = cc + dc;
+                if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                  const nidx = nr * cols + nc;
+                  if (active[nidx] && !visited[nidx]) {
+                    visited[nidx] = 1;
+                    queue.push([nr, nc]);
+                  }
+                }
+              }
+            }
+            if (count >= 2) {
+              const bw = (maxC - minC + 1) * cellW;
+              const bh = (maxR - minR + 1) * cellH;
+              const areaRatio = (bw * bh) / (width * height);
+              const aspect = bw / (bh || 1);
+              const cls =
+                areaRatio > 0.09 ? 'truck' :
+                areaRatio > 0.05 ? 'bus' :
+                areaRatio < 0.008 ? 'bicycle' :
+                (aspect > 0.70 && aspect < 1.6 && areaRatio < 0.025) ? 'auto' :
+                areaRatio < 0.02 ? 'motorcycle' : 'car';
+              boxes.push({
+                className: cls,
+                score: Math.min(0.72, 0.52 + count * 0.03),
+                x: minC * cellW,
+                y: minR * cellH,
+                width: bw,
+                height: bh,
+                xyxy: [minC * cellW, minR * cellH, (maxC + 1) * cellW, (maxR + 1) * cellH]
+              });
+            }
+          }
+        }
+        return boxes;
+      };
+    }
+
+    let activeStopFn = null;
+
+    function stopAnalysis() {
+      if (activeStopFn) activeStopFn();
+    }
+
+    el('btn-stop-analysis').addEventListener('click', stopAnalysis);
+
+    el('btn-start-analysis').addEventListener('click', async () => {
+      if (!state.selectedFile || state.isAnalyzing) return;
+      hideError();
+
+      let parsedGt = null;
+      const gtRaw = el('ground-truth-json').value.trim();
+      if (gtRaw) {
+        try {
+          const obj = JSON.parse(gtRaw);
+          parsedGt = obj.frames || obj;
+        } catch (err) {
+          showError(`Invalid Ground-Truth JSON: ${err.message}`);
+          return;
+        }
+      }
+
+      el('btn-start-analysis').disabled = true;
+      el('pipeline-status-badge').textContent = 'Loading Model';
+      const detector = await loadVehicleDetector(state.model);
+      startAnalysis(detector, parsedGt);
+    });
+
+    function startAnalysis(detector, parsedGt) {
+      if (!state.selectedFile || state.isAnalyzing) return;
+
+      resetAnalysis();
+      state.isAnalyzing = true;
+      state.stopRequested = false;
+
+      el('btn-start-analysis').classList.add('hidden');
+      el('btn-stop-analysis').classList.remove('hidden');
+      el('progress-wrapper').classList.remove('hidden');
+      el('progress-bar').style.width = '0%';
+      el('progress-pct').textContent = '0%';
+      el('progress-label').textContent = 'Processing video frames...';
+      el('pipeline-status-badge').textContent = 'Processing';
+      el('meta-status').textContent = 'Processing';
+
+      const video = el('original-video-player');
+      const canvas = el('processed-canvas');
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+
+      canvas.width = video.videoWidth || 640;
+      canvas.height = video.videoHeight || 360;
+      canvas.classList.remove('hidden');
+      el('processed-placeholder').classList.add('hidden');
+      el('processed-video-player').classList.add('hidden');
+
+      let recorder = null;
+      let recorderChunks = [];
+
+      if (canvas.captureStream && window.MediaRecorder) {
+        try {
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : MediaRecorder.isTypeSupported('video/webm')
+            ? 'video/webm'
+            : '';
+          recorder = mime ? new MediaRecorder(canvas.captureStream(24), { mimeType: mime }) : new MediaRecorder(canvas.captureStream(24));
+          recorder.ondataavailable = event => {
+            if (event.data && event.data.size > 0) recorderChunks.push(event.data);
+          };
+          recorder.onstop = () => {
+            if (recorderChunks.length) {
+              state.processedBlob = new Blob(recorderChunks, {
+                type: recorder.mimeType || 'video/webm'
+              });
+              state.processedUrl = URL.createObjectURL(state.processedBlob);
+              const procPlayer = el('processed-video-player');
+              procPlayer.src = state.processedUrl;
+              el('btn-download-processed').disabled = false;
+            }
+          };
+          recorder.start(250);
+        } catch (_) {
+          recorder = null;
+        }
+      }
+
+      const motionDetect = createMotionDetector(canvas.width, canvas.height);
+      const tileCanvas = document.createElement('canvas');
+      const tileCtx = tileCanvas.getContext('2d', { willReadFrequently: true });
+      const tracks = new Map();
+      const counted = new Set();
+      const predFrames = {};
+      let nextTrackId = 1;
+      let frameCount = 0;
+      let occupancyTotal = 0;
+      let detectionQueueRunning = false;
+      let lastDetections = [];
+      let lastMotionBoxes = [];
+      let inferenceTimes = [];
+      let lastUiRender = 0;
+      let rafId = null;
+      const startedAt = performance.now();
+
+      const CLASS_COLORS = {
+        car:        { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' },
+        motorcycle: { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' },
+        auto:       { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' },
+        bus:        { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' },
+        truck:      { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' },
+        bicycle:    { stroke: '#22c55e', fill: 'rgba(34,197,94,0.15)',   text: '#052e16' }
+      };
+
+      // Per-class display names shown on bounding box labels
+      const CLASS_LABELS = {
+        car: 'CAR', motorcycle: 'MOTO', auto: 'AUTO', bus: 'BUS', truck: 'TRUCK', bicycle: 'BICYCLE'
+      };
+
+      function mapVehicleClass(rawClass, bbox) {
+        const c = String(rawClass || '').toLowerCase();
+        // Auto-rickshaw heuristic: motorcycle-sized detections with near-square aspect ratio
+        if (c === 'motorcycle') {
+          if (bbox) {
+            const aspect = bbox[2] / (bbox[3] || 1); // w/h
+            if (aspect > 0.72 && aspect < 1.55 && bbox[2] > 20 && bbox[3] > 20) return 'auto';
+          }
+          return 'motorcycle';
+        }
+        if (c === 'bicycle') return 'bicycle';
+        if (c === 'car') return 'car';
+        if (c === 'bus' || c === 'train') return 'bus';
+        if (c === 'truck') return 'truck';
+        // Extra COCO classes that look like vehicles
+        if (c === 'boat') return 'truck';
+        if (c === 'airplane' || c === 'skateboard') return null;
+        return null;
+      }
+
+      function applyNMS(boxes, iouThreshold = 0.45) {
+        const sorted = boxes.slice().sort((a, b) => b.score - a.score);
+        const kept = [];
+        for (const box of sorted) {
+          let overlap = false;
+          for (const k of kept) {
+            if (computeBoxIoU(box.xyxy, k.xyxy) > iouThreshold) {
+              overlap = true;
+              break;
+            }
+          }
+          if (!overlap) kept.push(box);
+        }
+        return kept;
+      }
+
+      async function runMultiScaleDetection(vid, scaleX, scaleY) {
+        const vw = vid.videoWidth || canvas.width;
+        const vh = vid.videoHeight || canvas.height;
+        const allBoxes = [];
+
+        const pushResults = (results, offsetX = 0, offsetY = 0, tileScaleX = 1, tileScaleY = 1) => {
+          results.forEach(r => {
+            const cls = mapVehicleClass(r.class, r.bbox);
+            if (!cls || r.score < state.confidence) return;
+            const bx = (offsetX + r.bbox[0] * tileScaleX) * scaleX;
+            const by = (offsetY + r.bbox[1] * tileScaleY) * scaleY;
+            const bw = r.bbox[2] * tileScaleX * scaleX;
+            const bh = r.bbox[3] * tileScaleY * scaleY;
+            if (bw < 6 || bh < 6) return;
+            allBoxes.push({
+              className: cls,
+              score: r.score,
+              x: bx,
+              y: by,
+              width: bw,
+              height: bh,
+              xyxy: [bx, by, bx + bw, by + bh]
+            });
+          });
+        };
+
+        // 1. Full-frame scan (high maxNumBoxes=50 so crowded scenes are not truncated)
+        const fullResults = await detector.detect(vid, 50, state.confidence);
+        pushResults(fullResults);
+
+        // 2. High-Recall zoomed center-band scan for small/distant vehicles (fast 2-pass)
+        if (state.highRecall && vw >= 160 && vh >= 120) {
+          const ox = Math.round(vw * 0.12);
+          const oy = Math.round(vh * 0.15);
+          const tileW = Math.round(vw * 0.76);
+          const tileH = Math.round(vh * 0.70);
+          tileCanvas.width = tileW;
+          tileCanvas.height = tileH;
+          tileCtx.drawImage(vid, ox, oy, tileW, tileH, 0, 0, tileW, tileH);
+          const tileResults = await detector.detect(tileCanvas, 40, state.confidence);
+          pushResults(tileResults, ox, oy, 1, 1);
+        }
+
+        const merged = applyNMS(allBoxes, 0.42);
+
+        // 3. Motion-assisted recovery: add moving blobs not covered by any AI box
+        if (state.highRecall && lastMotionBoxes.length) {
+          lastMotionBoxes.forEach(mb => {
+            const mbBox = [mb.x, mb.y, mb.x + mb.width, mb.y + mb.height];
+            const covered = merged.some(ai => computeBoxIoU(mbBox, ai.xyxy) > 0.15);
+            if (!covered && mb.width >= 14 && mb.height >= 14) {
+              merged.push({
+                ...mb,
+                xyxy: mbBox
+              });
+            }
+          });
+        }
+
+        return merged;
+      }
+
+      function updateTracks(detections) {
+        const lineY = (canvas.height * state.countingLine) / 100;
+        const lineX = (canvas.width * state.countingLineV) / 100;
+        const maxDist = canvas.width * 0.25;
+
+        // Build candidate pairs sorted by distance for greedy 1-to-1 matching
+        const pairs = [];
+        detections.forEach((det, dIdx) => {
+          const cx = det.x + det.width / 2;
+          const cy = det.y + det.height / 2;
+          tracks.forEach((trk, tId) => {
+            const predX = trk.centerX + (trk.vx || 0);
+            const predY = trk.centerY + (trk.vy || 0);
+            const dist = Math.hypot(predX - cx, predY - cy);
+            if (dist <= maxDist) {
+              pairs.push({ dIdx, tId, dist });
+            }
+          });
+        });
+        pairs.sort((a, b) => a.dist - b.dist);
+
+        const matchedDets = new Set();
+        const matchedTracks = new Set();
+        const assigned = new Array(detections.length);
+
+        pairs.forEach(({ dIdx, tId }) => {
+          if (matchedDets.has(dIdx) || matchedTracks.has(tId)) return;
+          matchedDets.add(dIdx);
+          matchedTracks.add(tId);
+          assigned[dIdx] = tId;
+        });
+
+        // Age unmatched tracks and prune stale ones
+        tracks.forEach((trk, tId) => {
+          if (!matchedTracks.has(tId)) {
+            trk.missed++;
+            if (trk.missed > 28) tracks.delete(tId);
+          }
+        });
+
+        detections.forEach((det, idx) => {
+          const cx = det.x + det.width / 2;
+          const cy = det.y + det.height / 2;
+          let trackId = assigned[idx];
+
+          if (!trackId) {
+            trackId = nextTrackId++;
+            tracks.set(trackId, {
+              centerX: cx,
+              centerY: cy,
+              originX: cx,
+              originY: cy,
+              vx: 0,
+              vy: 0,
+              className: det.className,
+              missed: 0,
+              trail: [[cx, cy]]
+            });
+          } else {
+            const prev = tracks.get(trackId);
+            const firstPt = prev.trail && prev.trail.length ? prev.trail[0] : [prev.centerX, prev.centerY];
+            const originY = prev.originY ?? firstPt[1];
+            const originX = prev.originX ?? firstPt[0];
+            const netDy = cy - originY;
+            const crossMargin = 3;
+
+            if (!counted.has(trackId)) {
+              const crossedHForward = state.enableHLine && originY < lineY && cy >= lineY + crossMargin;
+              const crossedHBackward = state.enableHLine && originY > lineY && cy <= lineY - crossMargin;
+              const crossedVForward = state.enableVLine && originX < lineX && cx >= lineX + crossMargin;
+              const crossedVBackward = state.enableVLine && originX > lineX && cx <= lineX - crossMargin;
+
+              if (crossedHForward || crossedHBackward || crossedVForward || crossedVBackward) {
+                counted.add(trackId);
+                state.total++;
+                const key =
+                  det.className === 'motorcycle' ? 'motorcycle' :
+                  det.className === 'auto' ? 'auto' :
+                  det.className === 'bicycle' ? 'bicycle' :
+                  det.className === 'bus' ? 'bus' :
+                  det.className === 'truck' ? 'truck' : 'car';
+                state.counts[key]++;
+
+                let direction;
+                if (crossedHForward) {
+                  direction = 'in';
+                } else if (crossedHBackward) {
+                  direction = 'out';
+                } else if (Math.abs(netDy) > 6) {
+                  direction = netDy > 0 ? 'in' : 'out';
+                } else {
+                  direction = crossedVForward ? 'in' : 'out';
+                }
+                prev.direction = direction;
+                if (direction === 'in') state.flow.in++;
+                else state.flow.out++;
+              }
+            }
+            prev.vx = (cx - prev.centerX) * 0.6 + (prev.vx || 0) * 0.4;
+            prev.vy = (cy - prev.centerY) * 0.6 + (prev.vy || 0) * 0.4;
+            prev.centerX = cx;
+            prev.centerY = cy;
+            prev.className = det.className;
+            prev.missed = 0;
+            prev.trail.push([cx, cy]);
+            if (prev.trail.length > 12) prev.trail.shift();
+          }
+          det.trackId = trackId;
+        });
+      }
+
+      function renderOverlay() {
+        const lineY = (canvas.height * state.countingLine) / 100;
+        const lineX = (canvas.width * state.countingLineV) / 100;
+
+        // Draw tracks + GREEN bounding boxes with vehicle type + live class count
+        lastDetections.forEach(det => {
+          const palette = CLASS_COLORS[det.className] || CLASS_COLORS.car;
+          const trk = tracks.get(det.trackId);
+
+          // Motion trail
+          if (trk && trk.trail.length > 1) {
+            context.strokeStyle = 'rgba(34,197,94,0.55)';
+            context.globalAlpha = 0.7;
+            context.lineWidth = 2;
+            context.beginPath();
+            trk.trail.forEach(([tx, ty], i) => {
+              if (i === 0) context.moveTo(tx, ty);
+              else context.lineTo(tx, ty);
+            });
+            context.stroke();
+            context.globalAlpha = 1;
+          }
+
+          // Green bounding box (all classes uniform green)
+          context.strokeStyle = '#22c55e';
+          context.lineWidth = 3;
+          context.strokeRect(det.x, det.y, det.width, det.height);
+          context.fillStyle = 'rgba(34,197,94,0.12)';
+          context.fillRect(det.x, det.y, det.width, det.height);
+
+          // Corner accents
+          const cl = 10;
+          context.strokeStyle = '#4ade80';
+          context.lineWidth = 3;
+          [[det.x, det.y], [det.x + det.width, det.y], [det.x, det.y + det.height], [det.x + det.width, det.y + det.height]].forEach(([cx2, cy2]) => {
+            const sx = cx2 === det.x ? 1 : -1;
+            const sy = cy2 === det.y ? 1 : -1;
+            context.beginPath();
+            context.moveTo(cx2 + sx * cl, cy2);
+            context.lineTo(cx2, cy2);
+            context.lineTo(cx2, cy2 + sy * cl);
+            context.stroke();
+          });
+
+          // Center crosshair
+          const cx = det.x + det.width / 2;
+          const cy = det.y + det.height / 2;
+          context.fillStyle = '#4ade80';
+          context.beginPath();
+          context.arc(cx, cy, 3, 0, Math.PI * 2);
+          context.fill();
+
+          // Label: "TYPE  92%  [3] ↓IN" (shows direction once counted)
+          const dispName = CLASS_LABELS[det.className] || det.className.toUpperCase();
+          const classCount = state.counts[det.className] ?? 0;
+          const conf = Math.round((det.score || 0.9) * 100);
+          const dirTag = trk && trk.direction ? (trk.direction === 'in' ? ' ↓IN' : ' ↑OUT') : '';
+          const label = `${dispName}  ${conf}%  [${classCount}]${dirTag}`;
+          context.font = 'bold 12px monospace';
+          const tw = context.measureText(label).width + 12;
+          const lx = Math.min(det.x, canvas.width - tw - 2);
+          const ly = det.y > 22 ? det.y - 22 : det.y + det.height + 4;
+          context.fillStyle = '#16a34a';
+          context.fillRect(lx, ly, tw, 20);
+          context.strokeStyle = '#4ade80';
+          context.lineWidth = 1;
+          context.strokeRect(lx, ly, tw, 20);
+          context.fillStyle = '#f0fdf4';
+          context.fillText(label, lx + 6, ly + 14);
+        });
+
+        // Horizontal Virtual Counting Line (H-GATE)
+        if (state.enableHLine) {
+          context.setLineDash([10, 8]);
+          context.strokeStyle = '#00F0FF';
+          context.lineWidth = 3;
+          context.beginPath();
+          context.moveTo(0, lineY);
+          context.lineTo(canvas.width, lineY);
+          context.stroke();
+          context.setLineDash([]);
+          context.fillStyle = '#00F0FF';
+          context.fillRect(0, Math.max(0, lineY - 18), 58, 16);
+          context.fillStyle = '#040812';
+          context.font = 'bold 10px monospace';
+          context.fillText('H-GATE', 6, Math.max(12, lineY - 6));
+        }
+
+        // Vertical Virtual Counting Line (V-GATE)
+        if (state.enableVLine) {
+          context.setLineDash([10, 8]);
+          context.strokeStyle = '#fbbf24';
+          context.lineWidth = 3;
+          context.beginPath();
+          context.moveTo(lineX, 0);
+          context.lineTo(lineX, canvas.height);
+          context.stroke();
+          context.setLineDash([]);
+          context.fillStyle = '#fbbf24';
+          context.fillRect(lineX + 2, 42, 58, 16);
+          context.fillStyle = '#040812';
+          context.font = 'bold 10px monospace';
+          context.fillText('V-GATE', lineX + 8, 54);
+        }
+
+        // HUD Banner — full counts including auto + inbound/outbound flow
+        const hudText = `TOTAL:${state.total} (IN:${state.flow.in} OUT:${state.flow.out}) | Car:${state.counts.car} Moto:${state.counts.motorcycle} Auto:${state.counts.auto} Bus:${state.counts.bus} Truck:${state.counts.truck} Bike:${state.counts.bicycle}`;
+        context.font = 'bold 11px monospace';
+        const hudW = Math.min(canvas.width - 16, context.measureText(hudText).width + 24);
+        context.fillStyle = 'rgba(4, 8, 18, 0.88)';
+        context.fillRect(8, 8, hudW, 26);
+        context.fillStyle = '#4ade80';
+        context.fillText(hudText, 16, 25);
+      }
+
+      function finishAnalysis(cancelled = false) {
+        if (!state.isAnalyzing) return;
+        state.isAnalyzing = false;
+        if (rafId) cancelAnimationFrame(rafId);
+        video.onended = null;
+        video.pause();
+
+        if (recorder && recorder.state !== 'inactive') {
+          try { recorder.stop(); } catch (_) {}
+        }
+
+        const elapsedSec = Math.max(0.1, (performance.now() - startedAt) / 1000);
+        const measuredFps = frameCount / elapsedSec;
+        const avgLatencyMs = inferenceTimes.length
+          ? inferenceTimes.reduce((a, b) => a + b, 0) / inferenceTimes.length
+          : 0;
+
+        const gtMetrics = parsedGt ? evaluateGroundTruth(parsedGt, predFrames) : null;
+        state.lastMetrics = { fps: measuredFps, avgLatencyMs, ...gtMetrics };
+
+        // Update benchmark table
+        const prevBench = state.benchmarks[state.model];
+        const runs = prevBench ? prevBench.runs + 1 : 1;
+        state.benchmarks[state.model] = {
+          model: state.model,
+          runs,
+          fps: prevBench ? (prevBench.fps * prevBench.runs + measuredFps) / runs : measuredFps,
+          avgLatencyMs: prevBench ? (prevBench.avgLatencyMs * prevBench.runs + avgLatencyMs) / runs : avgLatencyMs,
+          precision: gtMetrics ? gtMetrics.precision : (prevBench?.precision ?? null),
+          recall: gtMetrics ? gtMetrics.recall : (prevBench?.recall ?? null),
+          map50: gtMetrics ? gtMetrics.map50 : (prevBench?.map50 ?? null),
+          map5095: gtMetrics ? gtMetrics.map5095 : (prevBench?.map5095 ?? null)
+        };
+        try { localStorage.setItem(BENCHMARK_KEY, JSON.stringify(state.benchmarks)); } catch (_) {}
+        renderComparison();
+
+        const density = densityLabel();
+        const record = {
+          id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          date: new Date().toLocaleString([], { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }),
+          filename: state.selectedFile.name,
+          model: state.model,
+          status: cancelled ? 'Stopped' : 'Completed',
+          total: state.total,
+          counts: { ...state.counts },
+          flow: { ...state.flow },
+          average: state.average,
+          peak: state.peak,
+          density: density === 'N/A' ? 'LOW' : density,
+          timeline: state.timeline.slice(-180),
+          metrics: state.lastMetrics
+        };
+        state.selectedRecord = record;
+        saveRecord(record);
+        showViewedBanner(record);
+
+        el('progress-bar').style.width = '100%';
+        el('progress-pct').textContent = '100%';
+        el('progress-label').textContent = cancelled ? 'Analysis stopped by user.' : 'Analysis complete!';
+        el('pipeline-status-badge').textContent = cancelled ? 'Stopped' : 'Completed';
+        el('meta-status').textContent = cancelled ? 'Stopped' : 'Completed';
+        el('btn-start-analysis').classList.remove('hidden');
+        el('btn-start-analysis').disabled = false;
+        el('btn-stop-analysis').classList.add('hidden');
+        el('btn-export-csv').disabled = false;
+        el('btn-export-pdf').disabled = false;
+        el('report-selected-label').textContent = `Ready to export: ${record.filename} (${state.total} vehicles counted)`;
+
+        renderStats();
+        notify(
+          cancelled ? 'Analysis stopped' : 'Analysis complete',
+          `${record.filename}: ${state.total} vehicles counted (${measuredFps.toFixed(1)} FPS).`
+        );
+        if (density === 'HIGH') {
+          notify('High Congestion Alert', `${record.filename} averaged ${state.average.toFixed(1)} vehicles/frame.`);
+        }
+      }
+
+      activeStopFn = () => finishAnalysis(true);
+
+      function processFrame() {
+        if (!state.isAnalyzing) return;
+        if (video.ended) {
+          finishAnalysis(false);
+          return;
+        }
+
+        if (video.readyState >= 2) {
+          context.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+          if (state.highRecall && frameCount % 2 === 0) {
+            lastMotionBoxes = motionDetect(video);
+          }
+
+          if (detector && !detectionQueueRunning) {
+            detectionQueueRunning = true;
+            const scaleX = canvas.width / (video.videoWidth || canvas.width);
+            const scaleY = canvas.height / (video.videoHeight || canvas.height);
+            const t0 = performance.now();
+            const currentFrameIdx = frameCount;
+
+            runMultiScaleDetection(video, scaleX, scaleY).then(dets => {
+              inferenceTimes.push(performance.now() - t0);
+              updateTracks(dets);
+              lastDetections = dets;
+              if (parsedGt) {
+                predFrames[String(currentFrameIdx)] = dets.map(d => ({
+                  className: d.className,
+                  score: d.score,
+                  xyxy: d.xyxy
+                }));
+              }
+            }).catch(() => {}).finally(() => {
+              detectionQueueRunning = false;
+            });
+          } else if (!detector && frameCount % 2 === 0) {
+            const t0 = performance.now();
+            const dets = motionDetect(video);
+            inferenceTimes.push(performance.now() - t0);
+            updateTracks(dets);
+            lastDetections = dets;
+          }
+
+          renderOverlay();
+
+          frameCount++;
+          const activeCount = lastDetections.length;
+          state.timeline.push(activeCount);
+          state.peak = Math.max(state.peak, activeCount);
+          occupancyTotal += activeCount;
+          state.average = occupancyTotal / frameCount;
+
+          const progress = video.duration
+            ? Math.min(99, (video.currentTime / video.duration) * 100)
+            : 0;
+          el('progress-bar').style.width = `${progress}%`;
+          el('progress-pct').textContent = `${Math.round(progress)}%`;
+
+          const now = performance.now();
+          if (now - lastUiRender > 180) {
+            lastUiRender = now;
+            renderStats();
+          }
+        }
+
+        rafId = requestAnimationFrame(processFrame);
+      }
+
+      video.onended = () => finishAnalysis(false);
+      video.pause();
+      video.currentTime = 0;
+      video.muted = true;
+      video.play().then(() => {
+        rafId = requestAnimationFrame(processFrame);
+      }).catch(err => {
+        showError(`Unable to play video: ${err.message}`);
+        finishAnalysis(true);
+      });
+    }
+
+    el('btn-export-csv').addEventListener('click', () => {
+      const filename = state.selectedRecord?.filename || state.selectedFile?.name || 'traffic-analysis';
+      const model = state.selectedRecord?.model || state.model;
+      const rows = [
+        ['Metric', 'Value'],
+        ['Filename', filename],
+        ['Model', model.toUpperCase()],
+        ['Confidence Threshold', state.confidence.toFixed(2)],
+        ['Counting Line (%)', state.countingLine],
+        ['Total Vehicles', state.total],
+        ['Cars', state.counts.car],
+        ['Motorcycles', state.counts.motorcycle],
+        ['Autos', state.counts.auto],
+        ['Buses', state.counts.bus],
+        ['Trucks', state.counts.truck],
+        ['Bicycles', state.counts.bicycle],
+        ['Inbound (Down)', state.flow.in],
+        ['Outbound (Up)', state.flow.out],
+        ['Density Level', densityLabel()],
+        ['Average Vehicles Per Frame', state.average.toFixed(2)],
+        ['Peak Frame Occupancy', state.peak]
+      ];
+      if (state.lastMetrics) {
+        rows.push(['Measured FPS', state.lastMetrics.fps.toFixed(2)]);
+        rows.push(['Avg Inference Latency (ms)', state.lastMetrics.avgLatencyMs.toFixed(2)]);
+      }
+
+      const csv = rows.map(row =>
+        row.map(value => `"${String(value).replaceAll('"', '""')}"`).join(',')
+      ).join('\n');
+
+      const blobUrl = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${filename.replace(/\.[^.]+$/, '')}-traffic-analytics.csv`;
+      link.click();
+      URL.revokeObjectURL(blobUrl);
+      notify('CSV exported', `Downloaded analytics report for ${filename}`);
+    });
+
+    el('btn-export-pdf').addEventListener('click', () => window.print());
+
+    el('btn-download-processed').addEventListener('click', () => {
+      if (!state.processedBlob) {
+        notify('Processed video unavailable', 'Complete a video analysis run to download the annotated recording.');
+        return;
+      }
+
+      const base = (state.selectedFile?.name || 'traffic-video').replace(/\.[^.]+$/, '');
+      const blobUrl = URL.createObjectURL(state.processedBlob);
+      const link = document.createElement('a');
+      link.href = blobUrl;
+      link.download = `${base}-bytetrack-annotated.webm`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+      notify('Video downloaded', `Saved ${base}-bytetrack-annotated.webm`);
+    });
+
+    el('btn-dismiss-error').addEventListener('click', hideError);
+
+    try {
+      const savedBackground = localStorage.getItem(HERO_BG_KEY);
+      applyHeroBackground(savedBackground || DEFAULT_HERO_BG);
+    } catch (_) {
+      applyHeroBackground(DEFAULT_HERO_BG);
+    }
+
+    renderLibrary();
+    renderComparison();
+    renderStats();
+  </script>
+</body>
+</html>
