@@ -210,21 +210,4 @@ The vision of SMART TRAFFIC AI is to explore how Artificial Intelligence and Com
 
 This project demonstrates the practical application of AI technologies in solving real-world transportation challenges.
 
-
-
-
-
-
-## 🎬 Project Video Demonstrations
-
-### 1. Software Module – Sample Traffic Video
-
-Download the sample traffic video to test vehicle detection, tracking, counting, and traffic density analysis.
-
-[⬇️ Download Sample Traffic Video](sample-videos/traffic-sample.mp4)
-
-### 2. Previously Developed Hardware Project
-
-A demonstration of my previously developed Intelligent Adaptive Traffic Signal Management hardware prototype.
-
-[⬇️ Download Hardware Project Demo](hardware-demos/hardware-project-demo.mp4)
+### The demonstration videos are available in the respective folders of this repository.
